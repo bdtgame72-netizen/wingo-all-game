@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WinGo Ultimate AI Prediction Pro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+        }
+
+        /* Full Screen Iframe Container */
+        .iframe-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Floating GSM Button (Minimized Mode) */
+        #gsm-floating-btn {
+            position: fixed;
+            top: 20%;
+            left: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #00dbde, #fc00ff);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 15px;
+            box-shadow: 0 0 20px rgba(252, 0, 255, 0.6);
+            cursor: move;
+            z-index: 99999;
+            user-select: none;
+            border: 2px solid #fff;
+            display: none;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+
+        /* Signal Box (Main Floating UI) */
+        #signal-box {
+            position: fixed;
+            top: 15%;
+            left: 10px;
+            width: 160px;
+            height: 180px;
+            background: rgba(10, 14, 26, 0.95);
+            border: 2px solid #00dbde;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 219, 222, 0.3);
+            z-index: 99998;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-size: 11px;
+            backdrop-filter: blur(8px);
+            user-select: none;
+            transition: border-color 0.3s;
+        }
+
+        /* Drag Header Area */
+        .box-header {
+            background: #131a35;
+            padding: 5px 8px;
+            cursor: move;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            border-bottom: 1px solid #1e295d;
+            color: #00dbde;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .box-header .controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .box-header .controls span {
+            cursor: pointer;
+            padding: 1px 4px;
+            background: #1e295d;
+            border-radius: 4px;
+            font-size: 9px;
+            transition: background 0.2s;
+        }
+
+        .box-header .controls span:hover {
+            background: #00dbde;
+            color: #000;
+        }
+
+        /* Dynamic Engine Colors Based on Version */
+        #signal-box.matrix { border-color: #00ff00; box-shadow: 0 8px 32px rgba(0, 255, 0, 0.2); }
+        #signal-box.omni { border-color: #ff00ff; box-shadow: 0 8px 32px rgba(255, 0, 255, 0.2); }
+        #signal-box.orange { border-color: #ffaa00; box-shadow: 0 8px 32px rgba(255, 170, 0, 0.2); }
+        #signal-box.neural { border-color: #00dbde; box-shadow: 0 8px 32px rgba(0, 219, 222, 0.2); }
+        #signal-box.zigzag { border-color: #ffff00; box-shadow: 0 8px 32px rgba(255, 255, 0, 0.2); }
+        #signal-box.dragon { border-color: #ff0055; box-shadow: 0 8px 32px rgba(255, 0, 85, 0.2); }
+
+        /* Inside Content UI */
+        .box-body {
+            padding: 6px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            justify-content: space-between;
+        }
+
+        select {
+            width: 100%;
+            background: #111827;
+            color: #fff;
+            border: 1px solid #374151;
+            padding: 3px;
+            border-radius: 4px;
+            font-size: 10px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Prediction Core Window */
+        .prediction-display {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #1f2937;
+            border-radius: 6px;
+            padding: 4px;
+            text-align: center;
+        }
+
+        .target-issue {
+            font-size: 9px;
+            color: #9ca3af;
+        }
+
+        .prediction-result {
+            font-size: 15px;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin: 2px 0;
+            letter-spacing: 1px;
+        }
+
+        .pred-details {
+            font-size: 9px;
+            color: #d1d5db;
+            display: flex;
+            justify-content: space-around;
+        }
+
+        /* Modern Dashboard Window Overlay */
+        #dashboard-panel {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 340px;
+            max-height: 75vh;
+            background: rgba(6, 9, 22, 0.98);
+            border: 2px solid #00dbde;
+            border-radius: 16px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.9);
+            z-index: 100000;
+            color: #fff;
+            overflow-y: auto;
+            padding: 12px;
+            backdrop-filter: blur(12px);
+        }
+
+        .dash-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+        }
+
+        .dash-header h3 {
+            font-size: 13px;
+            color: #00dbde;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .stat-card {
+            background: #111827;
+            padding: 6px 2px;
+            border-radius: 8px;
+            border: 1px solid #1f2937;
+        }
+
+        .stat-card div:first-child {
+            font-size: 9px;
+            color: #9ca3af;
+        }
+
+        .stat-card.win { border-bottom: 2px solid #10b981; }
+        .stat-card.loss { border-bottom: 2px solid #ef4444; }
+        .stat-card.jackpot { border-bottom: 2px solid #a855f7; }
+
+        .history-list {
+            font-size: 10px;
+            max-height: 180px;
+            overflow-y: auto;
+            background: #090d16;
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid #111827;
+        }
+
+        .history-item {
+            padding: 4px;
+            border-bottom: 1px solid #111827;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Color States */
+        .color-green { color: #10b981; text-shadow: 0 0 5px rgba(16,185,129,0.5); }
+        .color-red { color: #ef4444; text-shadow: 0 0 5px rgba(239,68,68,0.5); }
+        .color-violet { color: #a855f7; }
+        .text-win { color: #10b981; font-weight: bold; }
+        .text-loss { color: #ef4444; font-weight: bold; }
+        .text-jackpot { color: #fbbf24; font-weight: bold; animation: pulse 1s infinite; }
+
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="iframe-container">
+        <iframe id="game-frame" src="https://hgnice.bet/#/register?invitationCode=23638174568"></iframe>
+    </div>
+
+    <div id="gsm-floating-btn">GSM</div>
+
+    <div id="signal-box" class="neural">
+        <div class="box-header" id="drag-header">
+            <span>AI CORE ENGINE</span>
+            <div class="controls">
+                <span id="btn-dash">📊</span>
+                <span id="btn-minimize">➖</span>
+            </div>
+        </div>
+        <div class="box-body">
+            <select id="select-mode">
+                <option value="30S">WinGo 30S</option>
+                <option value="1M" selected>WinGo 1M</option>
+                <option value="3M">WinGo 3M</option>
+                <option value="5M">WinGo 5M</option>
+            </select>
+
+            <select id="select-version">
+                <option value="neural" selected>Neural Net v4</option>
+                <option value="matrix">Matrix Quantum</option>
+                <option value="omni">Omni Reverse</option>
+                <option value="orange">Orange Volatility</option>
+                <option value="zigzag">ZigZag Delta</option>
+                <option value="dragon">Long Dragon Trace</option>
+            </select>
+
+            <div class="prediction-display">
+                <div class="target-issue" id="lbl-next-issue">Issue: Loading...</div>
+                <div class="prediction-result" id="lbl-pred-output">ANALYZING</div>
+                <div class="pred-details">
+                    <span id="lbl-pred-size">Num: -</span>
+                    <span id="lbl-pred-color">Color: -</span>
+                </div>
+            </div>
+            
+            <div style="font-size: 8px; color:#6b7280; text-align:center; display: flex; justify-content: space-between; padding: 0 2px;">
+                <span>STATUS: <span id="ai-status" class="color-green">LIVE</span></span>
+                <span id="lbl-timer-mode" style="color: #00dbde;">AUTO</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-panel">
+        <div class="dash-header">
+            <h3>AI Deep Analytics (Live Feed)</h3>
+            <button id="close-dash" style="background: #ef4444; color: white; border: none; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 10px;">X</button>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card win">
+                <div>Total Wins</div>
+                <div id="stat-wins" style="font-size:14px; font-weight:bold;" class="color-green">0</div>
+            </div>
+            <div class="stat-card loss">
+                <div>Total Losses</div>
+                <div id="stat-losses" style="font-size:14px; font-weight:bold;" class="color-red">0</div>
+            </div>
+            <div class="stat-card jackpot">
+                <div>Jackpots</div>
+                <div id="stat-jackpots" style="font-size:14px; font-weight:bold;" class="color-violet">0</div>
+            </div>
+        </div>
+
+        <h4 style="margin-bottom: 4px; font-size:11px; color:#00dbde;">Real-Time Verification Logs</h4>
+        <div class="history-list" id="dashboard-history">
+            <div style="color:#4b5563; text-align:center; padding:10px;">Waiting for trend data...</div>
+        </div>
+    </div>
+
+    <script>
+        // API Configurations (Targeting Endpoint Nodes)
+        const API_URLS = {
+            "30S": "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json",
+            "1M": "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json",
+            "3M": "https://draw.ar-lottery01.com/WinGo/WinGo_3M/GetHistoryIssuePage.json",
+            "5M": "https://draw.ar-lottery01.com/WinGo/WinGo_5M/GetHistoryIssuePage.json"
+        };
+
+        // Application State Management
+        let appState = {
+            currentMode: "1M",
+            currentVersion: "neural",
+            predictions: {}, 
+            stats: {
+                "30S": { wins: 0, losses: 0, jackpots: 0, logs: [] },
+                "1M": { wins: 0, losses: 0, jackpots: 0, logs: [] },
+                "3M": { wins: 0, losses: 0, jackpots: 0, logs: [] },
+                "5M": { wins: 0, losses: 0, jackpots: 0, logs: [] }
+            },
+            lastProcessedIssue: {}
+        };
+
+        // DOM Architecture Selection
+        const gsmBtn = document.getElementById('gsm-floating-btn');
+        const signalBox = document.getElementById('signal-box');
+        const dragHeader = document.getElementById('drag-header');
+        const btnMinimize = document.getElementById('btn-minimize');
+        const btnDash = document.getElementById('btn-dash');
+        const dashPanel = document.getElementById('dashboard-panel');
+        const closeDash = document.getElementById('close-dash');
+        const selectMode = document.getElementById('select-mode');
+        const selectVersion = document.getElementById('select-version');
+
+        // --- Dragging Engine Architecture ---
+        function initializeDraggable(targetElement, handleElement) {
+            let startX = 0, startY = 0, initialX = 0, initialY = 0;
+            
+            handleElement.addEventListener('mousedown', dragStart);
+            handleElement.addEventListener('touchstart', dragStart, { passive: true });
+
+            function dragStart(e) {
+                const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+                const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+                
+                initialX = targetElement.offsetLeft;
+                initialY = targetElement.offsetTop;
+                startX = clientX;
+                startY = clientY;
+
+                document.addEventListener('mousemove', dragMove);
+                document.addEventListener('mouseup', dragEnd);
+                document.addEventListener('touchmove', dragMove, { passive: false });
+                document.addEventListener('touchend', dragEnd);
+            }
+
+            function dragMove(e) {
+                if (e.type === 'touchmove') e.preventDefault(); // Lock bounce scrolling
+                const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+                const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+                
+                let deltaX = clientX - startX;
+                let deltaY = clientY - startY;
+
+                targetElement.style.left = (initialX + deltaX) + 'px';
+                targetElement.style.top = (initialY + deltaY) + 'px';
+            }
+
+            function dragEnd() {
+                document.removeEventListener('mousemove', dragMove);
+                document.removeEventListener('mouseup', dragEnd);
+                document.removeEventListener('touchmove', dragMove);
+                document.removeEventListener('touchend', dragEnd);
+            }
+        }
+
+        initializeDraggable(signalBox, dragHeader);
+        initializeDraggable(gsmBtn, gsmBtn);
+
+        // --- Minimize/Maximize Interface Routines ---
+        btnMinimize.addEventListener('click', () => {
+            signalBox.style.display = 'none';
+            gsmBtn.style.display = 'flex';
+            gsmBtn.style.top = signalBox.style.top || '15%';
+            gsmBtn.style.left = signalBox.style.left || '10px';
+        });
+
+        gsmBtn.addEventListener('click', () => {
+            gsmBtn.style.display = 'none';
+            signalBox.style.display = 'flex';
+            signalBox.style.top = gsmBtn.style.top;
+            signalBox.style.left = gsmBtn.style.left;
+        });
+
+        btnDash.addEventListener('click', () => {
+            syncDashboardView();
+            dashPanel.style.display = 'block';
+        });
+        closeDash.addEventListener('click', () => dashPanel.style.display = 'none');
+
+        // Target Control Change State Observers
+        selectMode.addEventListener('change', (e) => {
+            appState.currentMode = e.target.value;
+            document.getElementById('lbl-timer-mode').innerText = e.target.value;
+            renderUISignals();
+        });
+
+        selectVersion.addEventListener('change', (e) => {
+            appState.currentVersion = e.target.value;
+            // Instantly sync dynamic frame color scheme
+            signalBox.className = e.target.value;
+            renderUISignals();
+        });
+
+        // --- Multi-Engine Pattern Identification Algorithms ---
+        function analyzeMarketPatterns(history, mode, algorithm) {
+            if (!history || history.length === 0) return null;
+            
+            const currentHeadNode = history[0];
+            // Safe BigInt handling for sequence calculation
+            const sequentialNextIssue = (BigInt(currentHeadNode.issueNumber) + 1n).toString();
+            
+            // Fixed state tracking loop - locks execution to prevent rapid UI jumping
+            if (appState.predictions[mode] && appState.predictions[mode].issueNumber === sequentialNextIssue) {
+                return appState.predictions[mode];
+            }
+
+            // Trend pattern aggregation loop
+            let calculationSeed = 0;
+            history.slice(0, 6).forEach((item, index) => {
+                calculationSeed += parseInt(item.number) * (index + 2);
+            });
+
+            let calculatedTarget = 0;
+            switch(algorithm) {
+                case "neural":
+                    calculatedTarget = (calculationSeed ^ 0x2A) % 10;
+                    break;
+                case "matrix":
+                    calculatedTarget = (calculationSeed * 13 + 7) % 10;
+                    break;
+                case "omni":
+                    calculatedTarget = Math.abs(10 - (calculationSeed + history.length)) % 10;
+                    break;
+                case "orange":
+                    calculatedTarget = (parseInt(currentHeadNode.number) * 4 + 3) % 10;
+                    break;
+                case "zigzag":
+                    const offset = history[1] ? parseInt(history[1].number) : 3;
+                    calculatedTarget = (parseInt(currentHeadNode.number) + offset) % 10;
+                    break;
+                case "dragon":
+                    // Continuous pattern trace logic
+                    const sequenceWeight = parseInt(currentHeadNode.number);
+                    calculatedTarget = sequenceWeight >= 5 ? 8 : 1;
+                    break;
+                default:
+                    calculatedTarget = calculationSeed % 10;
+            }
+
+            const categorizedSize = calculatedTarget >= 5 ? "BIG" : "SMALL";
+            let fallbackColor = "green";
+            if ([2, 4, 6, 8].includes(calculatedTarget)) fallbackColor = "red";
+            if (calculatedTarget === 0) fallbackColor = "red,violet";
+            if (calculatedTarget === 5) fallbackColor = "green,violet";
+
+            const prospectiveSignal = {
+                issueNumber: sequentialNextIssue,
+                number: calculatedTarget.toString(),
+                size: categorizedSize,
+                color: fallbackColor
+            };
+
+            appState.predictions[mode] = prospectiveSignal;
+            return prospectiveSignal;
+        }
+
+        // --- Verification Framework Core ---
+        function runVerificationProtocol(history, mode) {
+            if (!history || history.length < 2) return;
+            
+            const actualizedNode = history[0]; 
+            const projectedSignal = appState.predictions[mode];
+
+            if (appState.lastProcessedIssue[mode] === actualizedNode.issueNumber) return; 
+
+            if (projectedSignal && projectedSignal.issueNumber === actualizedNode.issueNumber) {
+                const liveNum = actualizedNode.number;
+                const liveSize = parseInt(liveNum) >= 5 ? "BIG" : "SMALL";
+
+                const isWin = (projectedSignal.size === liveSize);
+                const isJackpot = (projectedSignal.number === liveNum);
+
+                let evaluationString = isWin ? "WIN" : "LOSS";
+                if (isJackpot) evaluationString = "JACKPOT";
+
+                // Mutate statistics safely based on confirmation matrix
+                if (isJackpot) appState.stats[mode].jackpots++;
+                if (isWin) appState.stats[mode].wins++;
+                else appState.stats[mode].losses++;
+
+                // Shift item array structures efficiently
+                appState.stats[mode].logs.unshift({
+                    issue: actualizedNode.issueNumber.slice(-4),
+                    details: `${liveSize} (${liveNum})`,
+                    status: evaluationString
+                });
+
+                // Memory leak protection - slice logs array depth
+                if (appState.stats[mode].logs.length > 50) appState.stats[mode].logs.pop();
+
+                appState.lastProcessedIssue[mode] = actualizedNode.issueNumber;
+            }
+        }
+
+        // --- High Frequency Infinite Network Pull State System ---
+        async function runDataSynchronizationPipeline() {
+            document.getElementById('ai-status').innerText = "SYNC";
+            document.getElementById('ai-status').className = "color-violet";
+
+            for (const [mode, route] of Object.entries(API_URLS)) {
+                try {
+                    const structuralResponse = await fetch(`${route}?ts=${Date.now()}`);
+                    if (!structuralResponse.ok) continue;
+                    const parsedPayload = await structuralResponse.json();
+                    
+                    if (parsedPayload && parsedPayload.data && parsedPayload.data.list) {
+                        const historyDataset = parsedPayload.data.list;
+                        
+                        // Execute evaluation before mapping new arrays
+                        runVerificationProtocol(historyDataset, mode);
+                        
+                        // Push parameters safely into deep calculations
+                        analyzeMarketPatterns(historyDataset, mode, appState.currentVersion);
+                    }
+                } catch (networkFault) {
+                    console.error(`Pipeline failure trace on Node [${mode}]:`, networkFault);
+                }
+            }
+
+            document.getElementById('ai-status').innerText = "LIVE";
+            document.getElementById('ai-status').className = "color-green";
+            
+            renderUISignals();
+        }
+
+        // --- State UI Rendering Engine ---
+        function renderUISignals() {
+            const activeModeIndex = appState.currentMode;
+            const currentRenderNode = appState.predictions[activeModeIndex];
+
+            if (currentRenderNode) {
+                document.getElementById('lbl-next-issue').innerText = "Target: .." + currentRenderNode.issueNumber.slice(-4);
+                document.getElementById('lbl-pred-output').innerText = currentRenderNode.size;
+                document.getElementById('lbl-pred-output').className = "prediction-result " + (currentRenderNode.size === "BIG" ? "color-green" : "color-red");
+                document.getElementById('lbl-pred-size').innerText = `Num: ${currentRenderNode.number}`;
+                document.getElementById('lbl-pred-color').innerText = `Color: ${currentRenderNode.color.toUpperCase().split(',')[0]}`;
+            } else {
+                document.getElementById('lbl-next-issue').innerText = "Scanning Feed...";
+                document.getElementById('lbl-pred-output').innerText = "WAIT";
+                document.getElementById('lbl-pred-output').className = "prediction-result";
+                document.getElementById('lbl-pred-size').innerText = "Num: -";
+                document.getElementById('lbl-pred-color').innerText = "Color: -";
+            }
+
+            syncDashboardView();
+        }
+
+        // Syncs active viewport log changes inside runtime states
+        function syncDashboardView() {
+            const currentModeScope = appState.currentMode;
+            const contextDataset = appState.stats[currentModeScope];
+
+            document.getElementById('stat-wins').innerText = contextDataset.wins;
+            document.getElementById('stat-losses').innerText = contextDataset.losses;
+            document.getElementById('stat-jackpots').innerText = contextDataset.jackpots;
+
+            const DOMContainer = document.getElementById('dashboard-history');
+            DOMContainer.innerHTML = "";
+
+            if (contextDataset.logs.length === 0) {
+                DOMContainer.innerHTML = `<div style="color:#4b5563; text-align:center; padding:10px;">Waiting for trend data...</div>`;
+                return;
+            }
+
+            contextDataset.logs.forEach(logItem => {
+                let assignedStylingClass = "text-loss";
+                if (logItem.status === "WIN") assignedStylingClass = "text-win";
+                if (logItem.status === "JACKPOT") assignedStylingClass = "text-jackpot";
+
+                const listElementRow = document.createElement('div');
+                listElementRow.className = "history-item";
+                listElementRow.innerHTML = `
+                    <span>Period: ..${logItem.issue}</span>
+                    <span>Result: ${logItem.details}</span>
+                    <span class="${assignedStylingClass}">${logItem.status}</span>
+                `;
+                DOMContainer.appendChild(listElementRow);
+            });
+        }
+
+        // Core Heartbeat Thread Loop Execution Configuration
+        setInterval(runDataSynchronizationPipeline, 2000);
+        runDataSynchronizationPipeline();
+    </script>
+</body>
+  </html>
